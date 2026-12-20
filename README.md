@@ -26,3 +26,7 @@ Old and interrupted runs consume disk space. Only remove them once no reader nee
 ## Article 5 · Validate the snapshot
 
 After extraction, run `uv run python -m pipeline.validate` on the same day. Pydantic checks each order. Pandera checks the assembled table for duplicate IDs. A failure leaves the last published Parquet file intact. A successful run publishes 95 rows to `data/validated/orders/ingest_date=YYYY-MM-DD/orders.parquet`.
+
+## Article 6 · Test the pipeline
+
+Run `uv run --locked pytest -q`. No API server is needed. The tests inject an HTTP transport and record delays without waiting. They use real temporary files for reruns, cross-page validation and Parquet round trips. GitHub Actions runs the suite on pushes and pull requests.
