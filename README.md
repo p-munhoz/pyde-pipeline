@@ -30,3 +30,26 @@ After extraction, run `uv run python -m pipeline.validate` on the same day. Pyda
 ## Article 6 · Test the pipeline
 
 Run `uv run --locked pytest -q`. No API server is needed. The tests inject an HTTP transport and record delays without waiting. They use real temporary files for reruns, cross-page validation and Parquet round trips. GitHub Actions runs the suite on pushes and pull requests.
+
+## Article 7 · Install the command
+
+Keep the fake API running in the first terminal. From the repository root, try the command, then build a wheel and install it into a fresh environment outside the repository.
+
+```sh
+uv run --locked load-orders --ingest-date 2026-10-26
+uv build --wheel
+demo=$(mktemp -d)
+uv venv --python 3.12 "$demo/.venv"
+uv pip install --python "$demo/.venv/bin/python" dist/pipeline-0.1.0-py3-none-any.whl
+cd "$demo"
+.venv/bin/load-orders --data-dir output --ingest-date 2026-10-26
+```
+
+The ingest date labels the local snapshot. It does not filter orders by creation date. This is a local teaching package. The fake server stays in the source repository and the wheel contains the client. The wheel declares dependency ranges. Use `uv sync --locked` in the repository to reproduce the project's exact resolution.
+
+## Branches
+
+- [article-04](https://github.com/p-munhoz/pyde-pipeline/tree/article-04) · extract
+- [article-05](https://github.com/p-munhoz/pyde-pipeline/tree/article-05) · validate
+- [article-06](https://github.com/p-munhoz/pyde-pipeline/tree/article-06) · test
+- [article-07](https://github.com/p-munhoz/pyde-pipeline/tree/article-07) · package
