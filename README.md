@@ -22,3 +22,7 @@ uv run python -m unittest discover -s tests
 Read `data/raw/orders/ingest_date=YYYY-MM-DD/manifest.json` once and follow its relative page paths. Each page contains the decoded order array. The extractor publishes a new manifest by renaming a file on the same local filesystem after the final page. If a rerun fails, the last complete snapshot stays readable. With concurrent writers the last successful rename wins.
 
 Old and interrupted runs consume disk space. Only remove them once no reader needs their pages. A recursive file scan would mix snapshots. The offline test simulates a failed rerun and a subsequent shorter load.
+
+## Article 5 · Validate the snapshot
+
+After extraction, run `uv run python -m pipeline.validate` on the same day. Pydantic checks each order. Pandera checks the assembled table for duplicate IDs. A failure leaves the last published Parquet file intact. A successful run publishes 95 rows to `data/validated/orders/ingest_date=YYYY-MM-DD/orders.parquet`.
