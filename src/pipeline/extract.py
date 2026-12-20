@@ -1,33 +1,30 @@
 import json
-import os
 from datetime import date
 from pathlib import Path
+from tempfile import mkdtemp
 
 import httpx
 
 from pipeline.http import iter_pages
 
 
-def write_json_atomic(path: Path, document: object) -> None:
-    """Write to a temporary file, then rename: readers never see half a file."""
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(document))
-    os.replace(tmp, path)
-
-
 def land_orders(client: httpx.Client, raw_dir: Path, ingest_date: date) -> Path:
-    """Land the raw pages of the orders API, untouched, in one folder per ingest date."""
+    """Publish a complete set of order arrays for one ingest date."""
     target = raw_dir / "orders" / f"ingest_date={ingest_date.isoformat()}"
     target.mkdir(parents=True, exist_ok=True)
+    run = Path(mkdtemp(prefix="run-", dir=target))
 
     pages = []
     for number, rows in enumerate(iter_pages(client, "/orders"), start=1):
-        name = f"page-{number:04d}.json"
-        write_json_atomic(target / name, rows)
-        pages.append({"file": name, "rows": len(rows)})
+        page = run / f"page-{number:04d}.json"
+        page.write_text(json.dumps(rows), encoding="utf-8")
+        pages.append({"file": f"{run.name}/{page.name}", "rows": len(rows)})
 
-    # The manifest is written last: a folder without one is an unfinished run.
-    write_json_atomic(target / "manifest.json", {"pages": pages, "rows": sum(p["rows"] for p in pages)})
+    # Readers open this one file once. Older pages remain readable after the swap.
+    manifest = {"pages": pages, "rows": sum(p["rows"] for p in pages)}
+    pending = run / "manifest.tmp"
+    pending.write_text(json.dumps(manifest), encoding="utf-8")
+    pending.replace(target / "manifest.json")
     return target
 
 

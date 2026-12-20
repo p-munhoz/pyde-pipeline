@@ -35,7 +35,7 @@ def get_json(
         if retry_after is not None:
             delay = float(retry_after)  # the server said how long, believe it
         else:
-            delay = random.uniform(0, min(max_delay, base_delay * 2**attempt))  # full jitter
+            delay = random.uniform(0, min(max_delay, base_delay * 2**(attempt - 1)))  # full jitter
         print(f"attempt {attempt} failed ({reason}), waiting {delay:.1f}s")
         sleep(delay)
 
